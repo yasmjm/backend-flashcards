@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Backend Flashcards</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --yellow: #FFD60A;
+    --dark: #0D0D0D;
+    --card-bg: #1A1A1A;
+    --accent: #00FF94;
+    --muted: #888;
+    --border: #2A2A2A;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--dark);
+    color: #fff;
+    font-family: 'Syne', sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 40px 20px;
+  }
+
+  header {
+    text-align: center;
+    margin-bottom: 48px;
+  }
+
+  header .tag {
+    font-family: 'Space Mono', monospace;
+    font-size: 12px;
+    color: var(--accent);
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    margin-bottom: 12px;
+  }
+
+  header h1 {
+    font-size: clamp(2rem, 5vw, 3.5rem);
+    font-weight: 800;
+    line-height: 1;
+    color: var(--yellow);
+  }
+
+  header h1 span {
+    color: #fff;
+  }
+
+  .category-nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    justify-content: center;
+    margin-bottom: 40px;
+  }
+
+  .cat-btn {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 1px;
+    padding: 8px 16px;
+    border-radius: 2px;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--muted);
+    cursor: pointer;
+    transition: all 0.2s;
+    text-transform: uppercase;
+  }
+
+  .cat-btn:hover, .cat-btn.active {
+    border-color: var(--yellow);
+    color: var(--yellow);
+    background: rgba(255, 214, 10, 0.07);
+  }
+
+  .progress-bar {
+    width: 100%;
+    max-width: 640px;
+    height: 3px;
+    background: var(--border);
+    border-radius: 99px;
+    margin-bottom: 12px;
+  }
+
+  .progress-fill {
+    height: 100%;
+    background: var(--yellow);
+    border-radius: 99px;
+    transition: width 0.4s ease;
+  }
+
+  .progress-label {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    margin-bottom: 32px;
+    text-align: center;
+  }
+
+  .flashcard-area {
+    width: 100%;
+    max-width: 640px;
+    perspective: 1200px;
+  }
+
+  .flashcard {
+    width: 100%;
+    min-height: 280px;
+    cursor: pointer;
+    transform-style: preserve-3d;
+    transition: transform 0.55s cubic-bezier(0.4, 0, 0.2, 1);
+    position: relative;
+  }
+
+  .flashcard.flipped {
+    transform: rotateY(180deg);
+  }
+
+  .card-face {
+    position: absolute;
+    width: 100%;
+    min-height: 280px;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    padding: 40px;
+    text-align: center;
+  }
+
+  .card-front {
+    background: var(--card-bg);
+  }
+
+  .card-back {
+    background: #111;
+    transform: rotateY(180deg);
+    border-color: var(--yellow);
+  }
+
+  .card-label {
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    margin-bottom: 20px;
+    padding: 4px 10px;
+    border-radius: 2px;
+  }
+
+  .card-front .card-label {
+    color: var(--accent);
+    border: 1px solid rgba(0,255,148,0.3);
+    background: rgba(0,255,148,0.05);
+  }
+
+  .card-back .card-label {
+    color: var(--yellow);
+    border: 1px solid rgba(255,214,10,0.3);
+    background: rgba(255,214,10,0.05);
+  }
+
+  .card-question {
+    font-size: clamp(1.1rem, 3vw, 1.5rem);
+    font-weight: 700;
+    line-height: 1.3;
+    color: #fff;
+  }
+
+  .card-answer {
+    font-size: clamp(0.9rem, 2.5vw, 1.1rem);
+    font-weight: 400;
+    line-height: 1.6;
+    color: #ddd;
+  }
+
+  .card-answer code {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.85em;
+    background: rgba(255,214,10,0.1);
+    color: var(--yellow);
+    padding: 2px 6px;
+    border-radius: 2px;
+  }
+
+  .card-hint {
+    margin-top: 20px;
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 1px;
+  }
+
+  .controls {
+    display: flex;
+    gap: 12px;
+    margin-top: 32px;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+
+  .btn {
+    font-family: 'Space Mono', monospace;
+    font-size: 12px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    padding: 12px 24px;
+    border: 1px solid;
+    border-radius: 2px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .btn-prev {
+    background: transparent;
+    border-color: var(--border);
+    color: var(--muted);
+  }
+  .btn-prev:hover { border-color: #fff; color: #fff; }
+
+  .btn-next {
+    background: var(--yellow);
+    border-color: var(--yellow);
+    color: var(--dark);
+    font-weight: 700;
+  }
+  .btn-next:hover { background: #ffe040; }
+
+  .btn-shuffle {
+    background: transparent;
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+  .btn-shuffle:hover { background: rgba(0,255,148,0.1); }
+
+  .counter {
+    font-family: 'Space Mono', monospace;
+    font-size: 13px;
+    color: var(--muted);
+    margin-top: 20px;
+    text-align: center;
+  }
+
+  .counter strong {
+    color: var(--yellow);
+  }
+
+  .card-category-tag {
+    position: absolute;
+    top: 16px;
+    right: 16px;
+    font-family: 'Space Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateY(16px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .flashcard-area { animation: slideIn 0.4s ease; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="tag">// yasmim</div>
+  <h1>BACKEND<br><span>Flashcards</span></h1>
+</header>
+
+<div class="category-nav" id="categoryNav"></div>
+
+<div style="width:100%;max-width:640px">
+  <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+  <div class="progress-label" id="progressLabel"></div>
+</div>
+
+<div class="flashcard-area">
+  <div class="flashcard" id="flashcard" onclick="flipCard()">
+    <div class="card-face card-front">
+      <div class="card-label">Pergunta</div>
+      <div class="card-question" id="questionText"></div>
+      <div class="card-hint">clique para ver a resposta</div>
+      <div class="card-category-tag" id="cardCatTag"></div>
+    </div>
+    <div class="card-face card-back">
+      <div class="card-label">Resposta</div>
+      <div class="card-answer" id="answerText"></div>
+    </div>
+  </div>
+</div>
+
+<div class="controls">
+  <button class="btn btn-prev" onclick="prevCard()">← Anterior</button>
+  <button class="btn btn-shuffle" onclick="shuffleCards()">⇄ Embaralhar</button>
+  <button class="btn btn-next" onclick="nextCard()">Próxima →</button>
+</div>
+
+<div class="counter" id="counter"></div>
+
+<script> //aonde vai ficar todos os flash cards
+const allCards = [
+  // Internet / Introdução
+  { category: "Introdução", q: "Como a internet funciona?", a: "A internet é uma rede global de computadores que se comunicam usando protocolos. Dados são divididos em pacotes, viajam por roteadores e chegam ao destino onde são remontados." },
+  { category: "Introdução", q: "O que é HTTP?", a: "HTTP (HyperText Transfer Protocol) é o protocolo usado para transferir dados na web. O cliente faz uma requisição e o servidor responde com um status e um corpo (ex: HTML, JSON)." },
+  { category: "Introdução", q: "O que é um Domain Name (nome de domínio)?", a: "É um nome legível por humanos (ex: google.com) que aponta para um endereço IP. O DNS traduz esse nome para o IP real do servidor." },
+  { category: "Introdução", q: "O que é hosting (hospedagem)?", a: "Hosting é o serviço que disponibiliza servidores para armazenar e servir seu site/aplicação na internet 24/7." },
+  { category: "Introdução", q: "O que é DNS e como funciona?", a: "DNS (Domain Name System) é como a 'agenda telefônica' da internet. Ele traduz nomes de domínio em endereços IP para que os computadores possam se conectar." },
+  { category: "Introdução", q: "Como os browsers funcionam?", a: "O browser faz uma requisição HTTP ao servidor, recebe HTML/CSS/JS, faz o parsing e renderiza a página. Ele também executa JavaScript via engine (como V8 no Chrome)." },
+
+  // Node.js Básico
+  { category: "Node.js", q: "O que é Node.js?", a: "Node.js é um runtime JavaScript que roda no servidor, construído sobre a engine V8 do Chrome. Ele permite usar JS fora do browser para criar backends." },
+  { category: "Node.js", q: "O que é o npm?", a: "npm (Node Package Manager) é o gerenciador de pacotes do Node. Com ele você instala bibliotecas com o comando <code>npm install nome-pacote</code>." },
+  { category: "Node.js", q: "Como criar um servidor HTTP básico em Node?", a: "Usando o módulo nativo <code>http</code>: <code>http.createServer((req, res) => { res.end('olá') }).listen(3000)</code>" },
+  { category: "Node.js", q: "O que é o package.json?", a: "É o arquivo de configuração do seu projeto Node. Ele lista as dependências, scripts e metadados do projeto." },
+  { category: "Node.js", q: "O que é o Express.js?", a: "Express é um framework minimalista para Node que facilita criar rotas, middlewares e APIs REST de forma simples e organizada." },
+  { category: "Node.js", q: "Como criar uma rota GET com Express?", a: "<code>app.get('/rota', (req, res) => { res.send('resposta') })</code>" },
+
+  // Frontend Basics
+  { category: "Frontend Basics", q: "Para que serve o HTML no contexto do backend?", a: "O backend pode gerar HTML dinamicamente (server-side rendering) e enviá-lo ao cliente como resposta HTTP." },
+  { category: "Frontend Basics", q: "O que é uma requisição e uma resposta HTTP?", a: "A requisição (request) é enviada pelo cliente com método, URL e headers. A resposta (response) vem do servidor com status code, headers e body." },
+  { category: "Frontend Basics", q: "O que são status codes HTTP?", a: "São códigos numéricos que indicam o resultado da requisição. Ex: <code>200</code> OK, <code>404</code> Not Found, <code>500</code> Internal Server Error." },
+  { category: "Frontend Basics", q: "O que é JSON?", a: "JSON (JavaScript Object Notation) é um formato leve de troca de dados muito usado em APIs REST. Ex: <code>{ \"nome\": \"Ana\", \"idade\": 25 }</code>" },
+
+  // Backend Language (Node)
+  { category: "Node.js", q: "O que é uma API REST?", a: "É uma interface que usa HTTP para comunicação. Segue princípios como uso de verbos (GET, POST, PUT, DELETE) e URLs que representam recursos." },
+  { category: "Node.js", q: "Qual a diferença entre GET e POST?", a: "<code>GET</code> busca dados (sem body), <code>POST</code> envia dados ao servidor (com body). GET é idempotente, POST não." },
+  { category: "Node.js", q: "O que é middleware no Express?", a: "Middleware é uma função que roda entre a requisição e a resposta. Ex: logging, autenticação, parsing de JSON (<code>express.json()</code>)." },
+  { category: "Node.js", q: "O que é callback no Node.js?", a: "Callback é uma função passada como argumento para ser executada depois que uma operação assíncrona termina. Ex: <code>fs.readFile('arquivo', callback)</code>" },
+  { category: "Node.js", q: "O que é async/await?", a: "É uma forma moderna de lidar com código assíncrono. <code>async</code> marca a função como assíncrona e <code>await</code> espera uma Promise resolver." },
+];
+
+let currentCards = [...allCards];
+let currentIndex = 0;
+let currentCategory = "Todas";
+const categories = ["Todas", ...new Set(allCards.map(c => c.category))];
+
+function buildCategoryNav() {
+  const nav = document.getElementById('categoryNav');
+  nav.innerHTML = '';
+  categories.forEach(cat => {
+    const btn = document.createElement('button');
+    btn.className = 'cat-btn' + (cat === currentCategory ? ' active' : '');
+    btn.textContent = cat;
+    btn.onclick = () => setCategory(cat);
+    nav.appendChild(btn);
+  });
+}
+
+function setCategory(cat) {
+  currentCategory = cat;
+  currentCards = cat === "Todas" ? [...allCards] : allCards.filter(c => c.category === cat);
+  currentIndex = 0;
+  buildCategoryNav();
+  showCard();
+}
+
+function showCard() {
+  const card = currentCards[currentIndex];
+  document.getElementById('flashcard').classList.remove('flipped');
+  setTimeout(() => {
+    document.getElementById('questionText').innerHTML = card.q;
+    document.getElementById('answerText').innerHTML = card.a;
+    document.getElementById('cardCatTag').textContent = card.category;
+  }, 150);
+
+  const pct = ((currentIndex + 1) / currentCards.length) * 100;
+  document.getElementById('progressFill').style.width = pct + '%';
+  document.getElementById('progressLabel').textContent = `Card ${currentIndex + 1} de ${currentCards.length}`;
+  document.getElementById('counter').innerHTML = `<strong>${currentIndex + 1}</strong> / ${currentCards.length}`;
+}
+
+function flipCard() {
+  document.getElementById('flashcard').classList.toggle('flipped');
+}
+
+function nextCard() {
+  currentIndex = (currentIndex + 1) % currentCards.length;
+  showCard();
+}
+
+function prevCard() {
+  currentIndex = (currentIndex - 1 + currentCards.length) % currentCards.length;
+  showCard();
+}
+
+function shuffleCards() {
+  currentCards = currentCards.sort(() => Math.random() - 0.5);
+  currentIndex = 0;
+  showCard();
+}
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'ArrowRight') nextCard();
+  if (e.key === 'ArrowLeft') prevCard();
+  if (e.key === ' ') { e.preventDefault(); flipCard(); }
+});
+
+buildCategoryNav();
+showCard();
+</script>
+</body>
+</html>
